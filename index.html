@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>榮安盃-魚樂玩家 - 霓虹工業版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;600;700&family=Noto+Sans+TC:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0d0d0d;
+            color: #e0e0e0;
+            min-height: 100vh;
+            margin: 0;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            background-attachment: fixed;
+        }
+
+        .font-teko { font-family: 'Teko', sans-serif; }
+
+        .glass-panel {
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.05), inset 0 0 20px rgba(0, 0, 0, 0.8);
+            border-radius: 12px;
+        }
+
+        .neon-btn {
+            background: transparent;
+            text-transform: uppercase;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .neon-cyan { border: 1px solid #0ff; color: #0ff; box-shadow: 0 0 5px #0ff; }
+        .neon-cyan:hover { background: #0ff; color: #000; box-shadow: 0 0 15px #0ff, 0 0 30px #0ff; }
+        
+        .neon-magenta { border: 1px solid #f0f; color: #f0f; box-shadow: 0 0 5px #f0f; }
+        .neon-magenta:hover { background: #f0f; color: #000; box-shadow: 0 0 15px #f0f, 0 0 30px #f0f; }
+        
+        .neon-yellow { border: 1px solid #ff0; color: #ff0; box-shadow: 0 0 5px #ff0; }
+        .neon-yellow:hover { background: #ff0; color: #000; box-shadow: 0 0 15px #ff0, 0 0 30px #ff0; }
+        
+        .neon-green { border: 1px solid #39ff14; color: #39ff14; box-shadow: 0 0 5px #39ff14; }
+        .neon-green:hover { background: #39ff14; color: #000; box-shadow: 0 0 15px #39ff14, 0 0 30px #39ff14; }
+
+        .neon-red { border: 1px solid #ff073a; color: #ff073a; box-shadow: 0 0 5px #ff073a; }
+        .neon-red:hover { background: #ff073a; color: #000; box-shadow: 0 0 15px #ff073a, 0 0 30px #ff073a; }
+
+        .nav-btn.active-nav {
+            background: #0ff;
+            color: #000;
+            box-shadow: 0 0 15px #0ff;
+        }
+
+        @keyframes blink-gold {
+            0%, 100% { border-color: #ff0; box-shadow: 0 0 20px #ff0; }
+            50% { border-color: #333; box-shadow: none; }
+        }
+        .timer-blink {
+            animation: blink-gold 1.5s infinite;
+        }
+
+        @keyframes blink-alert {
+            0%, 100% { opacity: 1; text-shadow: 0 0 10px #ff073a; }
+            50% { opacity: 0.4; text-shadow: none;}
+        }
+        .alert-blink {
+            animation: blink-alert 1s infinite;
+        }
+        
+        .slot-machine-box {
+            background: #111;
+            border: 2px solid #0ff;
+            box-shadow: inset 0 0 15px #000, 0 0 10px #0ff;
+            overflow: hidden;
+            position: relative;
+        }
+        .slot-text {
+            display: block;
+            font-weight: bold;
+            font-size: 1.25rem;
+            color: #fff;
+            text-shadow: 0 0 5px #fff;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.5); }
+        ::-webkit-scrollbar-thumb { background: #0ff; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #fff; }
+
+        .page-content { display: none; }
+        .page-content.active { display: block; animation: fadeIn 0.4s ease-out; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .glass-table th, .glass-table td {
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+        }
+        .glass-table th { background: rgba(0, 255, 255, 0.1); color: #0ff; text-transform: uppercase; letter-spacing: 1px;}
+    </style>
+</head>
+<body class="p-4 sm:p-8 flex flex-col items-center">
+
+    <button onclick="switchRole()" class="fixed top-4 right-4 z-[100] neon-btn neon-yellow px-3 py-1.5 sm:px-4 sm:py-2 rounded text-xs sm:text-sm tracking-widest shadow-[0_0_10px_rgba(255,255,0,0.5)] bg-black/50 backdrop-blur">
+        🔄 切換身分
+    </button>
+
+    <div id="custom-modal" class="hidden fixed inset-0 bg-black/90 z-[10001] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-panel border-cyan-500 shadow-[0_0_30px_rgba(0,255,255,0.4)] rounded-xl p-8 w-full max-w-sm text-center">
+            <p id="modal-msg" class="text-xl text-white mb-8 font-bold tracking-wide"></p>
+            <div class="flex justify-center gap-4">
+                <button id="modal-cancel" class="hidden px-6 py-2 neon-btn neon-magenta rounded w-1/2">取消</button>
+                <button id="modal-confirm" class="px-6 py-2 neon-btn neon-cyan rounded w-1/2">確認</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="prompt-modal" class="hidden fixed inset-0 bg-black/90 z-[10002] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-panel border-cyan-500 shadow-[0_0_30px_rgba(0,255,255,0.4)] rounded-xl p-8 w-full max-w-sm text-center">
+            <p id="prompt-msg" class="text-xl text-white mb-6 font-bold tracking-wide"></p>
+            <input type="text" id="prompt-input" class="w-full p-3 mb-6 bg-black border border-cyan-800 rounded text-cyan-300 text-center focus:border-cyan-400 outline-none transition tracking-widest placeholder-gray-700" placeholder="請輸入變更理由...">
+            <div class="flex justify-center gap-4">
+                <button id="prompt-cancel" class="px-6 py-2 neon-btn neon-magenta rounded w-1/2">取消</button>
+                <button id="prompt-confirm" class="px-6 py-2 neon-btn neon-cyan rounded w-1/2">確認</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="card-modal" class="hidden fixed inset-0 bg-black/95 z-[10005] overflow-y-auto flex items-start justify-center p-4 backdrop-blur-md">
+        <div class="glass-panel border-cyan-500 shadow-[0_0_30px_rgba(0,255,255,0.2)] rounded-xl p-6 w-full max-w-4xl my-8">
+            <div class="flex justify-between items-center mb-6 border-b border-cyan-500/30 pb-2">
+                <h2 class="text-2xl font-bold text-cyan-400 font-teko tracking-widest">🏆 MONTHLY REPORT CARDS</h2>
+                <button onclick="closeCardModal()" class="text-gray-400 hover:text-white text-3xl font-bold transition">&times;</button>
+            </div>
+            
+            <p class="text-gray-400 text-sm mb-6 text-center">點擊「上傳照片」可以為選手加上大頭貼，系統會自動合成戰報圖！</p>
+            
+            <div class="flex flex-col md:flex-row gap-8 justify-center">
+                <div class="flex-1 flex flex-col items-center">
+                    <h3 class="text-yellow-400 font-bold mb-3 tracking-widest bg-yellow-900/30 px-6 py-1 rounded-full border border-yellow-500/50">🥇 總冠軍 CHAMPION</h3>
+                    <div class="relative w-full max-w-[350px]">
+                        <canvas id="champion-canvas" width="800" height="1000" class="w-full rounded-lg shadow-[0_0_15px_rgba(255,215,0,0.3)] mb-4 bg-black"></canvas>
+                    </div>
+                    <input type="file" id="champ-photo" class="hidden" accept="image/*" onchange="loadPhotoAndRedraw(this, 'champion')">
+                    <div class="flex gap-2 w-full max-w-[350px]">
+                        <button onclick="document.getElementById('champ-photo').click()" class="flex-1 neon-btn neon-magenta py-2 rounded text-sm">📸 上傳照片</button>
+                        <button onclick="downloadCard('champion-canvas', 'Champion_Card.png')" class="flex-1 neon-btn neon-yellow py-2 rounded text-sm">⬇️ 下載圖檔</button>
+                    </div>
+                </div>
+                
+                <div class="flex-1 flex flex-col items-center">
+                    <h3 class="text-red-500 font-bold mb-3 tracking-widest bg-red-900/30 px-6 py-1 rounded-full border border-red-500/50">💩 墊底大魚 WHALE</h3>
+                    <div class="relative w-full max-w-[350px]">
+                        <canvas id="last-canvas" width="800" height="1000" class="w-full rounded-lg shadow-[0_0_15px_rgba(255,7,58,0.3)] mb-4 bg-black"></canvas>
+                    </div>
+                    <input type="file" id="last-photo" class="hidden" accept="image/*" onchange="loadPhotoAndRedraw(this, 'last')">
+                    <div class="flex gap-2 w-full max-w-[350px]">
+                        <button onclick="document.getElementById('last-photo').click()" class="flex-1 neon-btn neon-magenta py-2 rounded text-sm">📸 上傳照片</button>
+                        <button onclick="downloadCard('last-canvas', 'LastPlace_Card.png')" class="flex-1 neon-btn neon-cyan py-2 rounded text-sm">⬇️ 下載圖檔</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="auth-modal" class="fixed inset-0 bg-black/95 z-[10000] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div id="auth-box" class="glass-panel border-cyan-500 shadow-[0_0_30px_rgba(0,255,255,0.4)] rounded-xl p-8 w-full max-w-sm text-center">
+            <div id="auth-form">
+                <h2 class="text-4xl font-bold text-cyan-400 mb-2 font-teko tracking-widest uppercase">System Login</h2>
+                <p class="text-gray-400 mb-6 text-sm">請選擇登入身分連線至 Firebase</p>
+                <input type="password" id="admin-pass" placeholder="輸入管理密碼 (遊客免填)" class="w-full p-3 mb-6 bg-black border border-cyan-800 rounded text-cyan-300 text-center focus:border-cyan-400 outline-none transition tracking-widest">
+                <div class="flex gap-4">
+                    <button onclick="login('guest')" class="w-1/2 py-3 neon-btn neon-magenta rounded text-sm">遊客 (唯讀)</button>
+                    <button onclick="login('admin')" class="w-1/2 py-3 neon-btn neon-cyan rounded text-sm">管理模式</button>
+                </div>
+            </div>
+            <div id="auth-loading" class="hidden">
+                <h2 class="text-4xl text-cyan-400 font-teko animate-pulse tracking-widest mt-4 mb-4">AUTHENTICATING...</h2>
+            </div>
+        </div>
+    </div>
+
+    <div id="start-overlay" class="hidden fixed inset-0 bg-black/95 z-50 flex flex-col justify-center items-center p-6 text-center select-none">
+        <h1 class="font-bold mb-8 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-magenta-500 whitespace-nowrap tracking-wide leading-tight" 
+            style="font-size: clamp(2rem, 10vw, 4.5rem); -webkit-text-stroke: 1px #0ff; text-shadow: 0 0 20px rgba(0,255,255,0.5);">
+            ♠️♥️ 魚樂玩家 ♣️♦️<br>
+            <span class="text-yellow-400 font-teko mt-3 block" style="font-size: clamp(1.2rem, 5vw, 2rem); letter-spacing: 0.15em;">CYBERPUNK EDITION</span>
+        </h1>
+        <button onclick="enterGame()" class="text-lg sm:text-2xl px-10 py-3.5 sm:px-12 sm:py-4 neon-btn neon-cyan rounded-full transition transform hover:scale-105">
+            INITIALIZE SYSTEM
+        </button>
+    </div>
+
+    <h1 class="text-3xl sm:text-4xl font-bold text-center mb-6 text-cyan-400" style="text-shadow: 0 0 10px #0ff;">
+        ♠️♥️ 榮安盃-魚樂玩家 ♣️♦️
+    </h1>
+
+    <div class="flex flex-wrap justify-center gap-3 mb-6 w-full max-w-4xl">
+        <button onclick="showPage('manage-page', this)" class="nav-btn neon-btn neon-cyan px-4 py-2 rounded font-bold active-nav">🦈 魚群管理</button>
+        <button onclick="showPage('draw-page', this)" class="nav-btn neon-btn neon-cyan px-4 py-2 rounded font-bold">🎲 座位抽籤</button>
+        <button onclick="showPage('timer-page', this)" class="nav-btn neon-btn neon-cyan px-4 py-2 rounded font-bold">⏰ 賽事計時</button>
+        <button onclick="showPage('score-page', this)" class="nav-btn neon-btn neon-cyan px-4 py-2 rounded font-bold">📊 積分登記</button>
+        <button onclick="showPage('daily-report-page', this)" class="nav-btn neon-btn neon-cyan px-4 py-2 rounded font-bold">📅 當日結算</button>
+        <button onclick="showPage('report-page', this)" class="nav-btn neon-btn neon-cyan px-4 py-2 rounded font-bold">🈷️ 月排行榜</button>
+        <button onclick="showPage('trend-page', this)" class="nav-btn neon-btn neon-cyan px-4 py-2 rounded font-bold">📈 趨勢圖表</button>
+    </div>
+
+    <div id="manage-page" class="page-content active w-full max-w-3xl">
+        <div class="glass-panel p-6">
+            <h2 class="text-2xl font-bold mb-4 border-b border-cyan-500/30 pb-2 text-cyan-400">魚池名單設定</h2>
+            <div id="player-list-container" class="flex flex-col gap-3 mb-6"></div>
+            <div class="flex gap-3 mt-4">
+                <button onclick="syncPlayers()" class="flex-1 neon-btn neon-cyan py-3 rounded">💾 儲存名單</button>
+                <button onclick="syncPlayers(); startDrawProcess();" class="flex-1 neon-btn neon-yellow py-3 rounded">🎲 儲存並抽籤</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="draw-page" class="page-content w-full max-w-4xl">
+        <div id="draw-result-container" class="glass-panel p-8 min-h-[400px] flex flex-col items-center justify-center">
+            <p class="text-gray-400 text-lg">SYSTEM STANDBY. 請設定玩家後點擊抽籤。</p>
+        </div>
+    </div>
+
+    <div id="timer-page" class="page-content w-full max-w-6xl">
+        <div class="flex flex-col md:flex-row gap-6 items-start">
+            <div class="glass-panel p-6 flex-1 w-full text-center">
+                <div id="alert-tag" class="hidden alert-blink bg-red-900 border border-red-500 text-red-400 px-4 py-2 rounded mb-4 text-sm w-max mx-auto uppercase tracking-widest">
+                    ⚠️ HIGH BLIND ALERT: 3000/6000
+                </div>
+                
+                <h2 class="text-xl mb-2 text-gray-400 uppercase tracking-widest">LEVEL <span id="current-level" class="text-yellow-400 font-bold text-2xl">1</span></h2>
+                <div id="blind-display" class="text-4xl text-cyan-400 font-bold mb-6 font-teko tracking-wider" style="text-shadow: 0 0 10px #0ff;">SB: 100 / BB: 200</div>
+                
+                <div class="bg-black/60 rounded p-4 mb-6 border border-gray-800">
+                    <div class="text-gray-500 text-sm mb-1 uppercase">Current Hand</div>
+                    <div class="text-3xl text-magenta-400 font-bold mb-3 font-teko" style="color: #f0f; text-shadow: 0 0 10px #f0f;">#<span id="hand-display">1</span></div>
+                    <div class="flex justify-center gap-2">
+                        <button onclick="startNewHand()" class="neon-btn neon-magenta px-4 py-1.5 rounded text-sm">✨ 新局</button>
+                        <button onclick="resetHand()" class="neon-btn neon-cyan px-4 py-1.5 rounded text-sm">🔄 重設</button>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-3 mb-6">
+                    <button onclick="setupPlayersMode(7)" class="border border-gray-600 text-gray-300 hover:bg-gray-800 px-3 py-1 rounded text-xs transition">7P (15M)</button>
+                    <button onclick="setupPlayersMode(5)" class="border border-gray-600 text-gray-300 hover:bg-gray-800 px-3 py-1 rounded text-xs transition">5P (10M)</button>
+                    <button onclick="setupPlayersMode(3)" class="border border-gray-600 text-gray-300 hover:bg-gray-800 px-3 py-1 rounded text-xs transition">3P (8M)</button>
+                </div>
+
+                <div class="timer-container timer-blink bg-black rounded-lg p-4 mx-auto w-[260px] mb-6 flex justify-center items-center">
+                    <p id="timer-display" class="text-red-500 text-7xl font-teko m-0 tracking-widest" style="text-shadow: 0 0 15px #ff073a;">10:00</p>
+                </div>
+                
+                <div class="flex flex-wrap justify-center gap-3 mb-4">
+                    <button onclick="startTimer()" class="neon-btn neon-green px-8 py-2 rounded text-lg">▶ PLAY</button>
+                    <button onclick="pauseTimer()" class="neon-btn neon-red px-8 py-2 rounded text-lg">⏸ PAUSE</button>
+                </div>
+                <div class="flex flex-wrap justify-center gap-2 mb-4">
+                    <button onclick="prevLevel()" class="neon-btn neon-cyan px-4 py-1.5 rounded text-xs">⏮ PREV</button>
+                    <button onclick="nextLevel()" class="neon-btn neon-cyan px-4 py-1.5 rounded text-xs">⏭ NEXT</button>
+                    <button onclick="resetTimer()" class="neon-btn neon-yellow px-4 py-1.5 rounded text-xs">🔄 RESET TIME</button>
+                </div>
+                
+                <div class="flex justify-center gap-2 mt-4 mx-auto w-full max-w-[260px]">
+                    <button onclick="playJusticeMusic()" class="flex-1 neon-btn neon-yellow py-2 rounded text-sm font-bold tracking-widest">⚖️ JUSTICE</button>
+                    <button onclick="playBoomMusic()" class="flex-1 neon-btn neon-red py-2 rounded text-sm font-bold tracking-widest">💥 BOOM</button>
+                </div>
+            </div>
+            
+            <div class="glass-panel p-6 flex-1 w-full flex flex-col h-full max-h-[85vh]">
+                <h2 class="text-xl font-bold mb-4 border-b border-cyan-500/30 pb-2 text-cyan-400 uppercase tracking-widest">BLIND GENERATOR</h2>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4 text-sm">
+                    <div class="flex flex-col">
+                        <label class="text-gray-500 mb-1">Init SB</label>
+                        <input type="number" id="gen-sb" value="100" class="bg-black border border-cyan-900 rounded p-1 text-center text-cyan-300 focus:border-cyan-400 outline-none">
+                    </div>
+                    <div class="flex flex-col">
+                        <label class="text-gray-500 mb-1">Init BB</label>
+                        <input type="number" id="gen-bb" value="200" class="bg-black border border-cyan-900 rounded p-1 text-center text-cyan-300 focus:border-cyan-400 outline-none">
+                    </div>
+                    <div class="flex flex-col">
+                        <label class="text-gray-500 mb-1">Time (Min)</label>
+                        <input type="number" id="gen-time" value="15" class="bg-black border border-cyan-900 rounded p-1 text-center text-cyan-300 focus:border-cyan-400 outline-none">
+                    </div>
+                    <div class="flex flex-col">
+                        <label class="text-gray-500 mb-1">Levels</label>
+                        <input type="number" id="gen-rounds" value="10" class="bg-black border border-cyan-900 rounded p-1 text-center text-cyan-300 focus:border-cyan-400 outline-none">
+                    </div>
+                </div>
+                
+                <button onclick="generateMultiplierBlinds()" class="w-full neon-btn neon-cyan py-2 rounded mb-3 text-sm">GENERATE STRUCTURE</button>
+                
+                <div class="text-xs text-yellow-500/80 bg-black/50 p-2 rounded mb-4 border border-yellow-900">
+                    💡 Rule: Auto-adjust to 3000/6000 base when passing 3200/6400.
+                </div>
+
+                <div class="overflow-y-auto flex-1 pr-2">
+                    <table id="blind-table" class="w-full glass-table text-center text-sm">
+                        <thead class="sticky top-0 bg-[#0d0d0d] z-10">
+                            <tr><th class="p-2">LVL</th><th class="p-2">SB / BB</th><th class="p-2">TIME</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="score-page" class="page-content w-full max-w-6xl">
+        <div class="flex flex-col lg:flex-row gap-6 items-start">
+            <div class="glass-panel p-6 flex-1 w-full">
+                <div class="flex justify-between items-center mb-4 border-b border-cyan-500/30 pb-2">
+                    <h2 class="text-xl font-bold text-cyan-400 uppercase tracking-widest">SCORE BOARD</h2>
+                    <button id="undo-btn" onclick="undo()" disabled class="neon-btn neon-magenta px-3 py-1 rounded text-xs disabled:opacity-30 disabled:pointer-events-none">↩️ UNDO</button>
+                </div>
+                
+                <ul id="player-score-list" class="flex flex-col gap-4 mb-6"></ul>
+                
+                <button onclick="endRound()" class="w-full neon-btn neon-green py-4 rounded text-lg tracking-widest">💾 SYNC CLOUD & END ROUND</button>
+            </div>
+
+            <div class="glass-panel p-6 lg:w-1/3 w-full h-[85vh] flex flex-col">
+                <h2 class="text-xl font-bold mb-4 border-b border-cyan-500/30 pb-2 text-cyan-400 uppercase tracking-widest">CLOUD HISTORY</h2>
+                <div id="history-list" class="overflow-y-auto flex-1 pr-2 space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="report-page" class="page-content w-full max-w-5xl">
+        <div class="glass-panel p-6">
+            <h2 class="text-2xl font-bold mb-6 text-center border-b border-cyan-500/30 pb-4 text-cyan-400 tracking-widest uppercase">MONTHLY REPORT</h2>
+            <div id="monthly-report-list" class="flex flex-col items-center gap-2"></div>
+        </div>
+    </div>
+
+    <div id="daily-report-page" class="page-content w-full max-w-5xl">
+        <div class="glass-panel p-6 text-center min-h-[400px] flex flex-col justify-center relative">
+            <h2 class="text-2xl font-bold mb-6 border-b border-cyan-500/30 pb-4 text-cyan-400 tracking-widest uppercase">DAILY SETTLEMENT</h2>
+            
+            <div id="daily-pre-settle" class="mb-6 flex-1 flex flex-col items-center justify-center">
+                <div class="text-6xl mb-4 animate-pulse">📅</div>
+                <p class="text-gray-400 mb-8 max-w-md mx-auto">點擊下方按鈕，系統將自動統計今日所有已上傳至雲端的局數，並產生當日總結算表單。</p>
+                <button onclick="generateDailyReport()" class="neon-btn neon-magenta px-10 py-4 rounded-xl text-xl shadow-[0_0_20px_#f0f]">
+                    📊 執行當日結算
+                </button>
+                <!-- 新增：每日結算專用清除按鈕 (不傷排行歷史) -->
+                <button onclick="clearDailyData()" class="mt-8 border border-red-900 text-red-500 hover:bg-red-900 hover:text-white px-4 py-2 rounded transition text-sm">
+                    🗑 清除今日結算顯示 (不影響月排行)
+                </button>
+            </div>
+
+            <div id="daily-post-settle" class="hidden flex-1 flex flex-col">
+                <div id="daily-summary-info" class="text-xl mb-6 text-cyan-300 font-bold tracking-wider bg-cyan-900/30 p-3 rounded border border-cyan-500/50 inline-block mx-auto"></div>
+                <div class="w-full overflow-x-auto flex-1">
+                    <table class="w-full glass-table text-center mb-6">
+                        <thead>
+                            <tr>
+                                <th class="p-3">玩家 NAME</th>
+                                <th class="p-3">總積分 SCORE</th>
+                                <th class="p-3">總貢獻 POOL</th>
+                                <th class="p-3">總土地公 REBUY</th>
+                            </tr>
+                        </thead>
+                        <tbody id="daily-report-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="mt-4 flex justify-center gap-4">
+                    <button onclick="resetDailyReport()" class="neon-btn neon-yellow px-6 py-2 rounded">🔄 返回重設</button>
+                    <!-- 新增：結算後畫面中也提供清除今日顯示按鈕 -->
+                    <button onclick="clearDailyData()" class="neon-btn neon-red px-6 py-2 rounded">🗑 清除今日顯示</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="trend-page" class="page-content w-full max-w-5xl">
+        <div class="glass-panel p-6">
+            <h2 class="text-2xl font-bold mb-6 text-center border-b border-cyan-500/30 pb-4 text-cyan-400 tracking-widest uppercase">PLAYER GROWTH TREND</h2>
+            <div class="flex justify-center mb-6 gap-4">
+                <button onclick="renderTrendChart('monthly')" class="neon-btn neon-magenta px-4 py-2 rounded text-sm">當月積分變化</button>
+                <button onclick="renderTrendChart('cumulative')" class="neon-btn neon-yellow px-4 py-2 rounded text-sm">累計積分趨勢</button>
+            </div>
+            <div class="w-full relative h-[500px]">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, onSnapshot, getDocs, deleteDoc, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAbZZOgxkX2WCD_GnxQI21yr-tcQ2Z1xqQ",
+            authDomain: "poker-dc.firebaseapp.com",
+            projectId: "poker-dc",
+            storageBucket: "poker-dc.firebasestorage.app",
+            messagingSenderId: "588147275788",
+            appId: "1:588147275788:web:3c441beb6538615dde1629",
+            measurementId: "G-VC9F18CFZE"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        Chart.register(window.ChartDataLabels);
+
+        const historyRef = collection(db, 'gameHistory');
+        const balancesRef = doc(db, 'system', 'monthlyBalances');
+        const timerRef = doc(db, 'system', 'timerState'); 
+        const poolLogsRef = collection(db, 'poolLogs');
+        const dailyClearRef = doc(db, 'system', 'dailyClearState'); // 新增：雲端日結算清除時間文件參考
+
+        window.players = [];
+        window.gameHistory = [];
+        window.monthlyBalances = {};
+        window.poolLogs = [];
+        window.historyStack = [];
+        window.currentHand = 1;
+        window.userRole = 'guest'; 
+        window.isFirstLogin = true; 
+        window.customTotalPoolOverride = null;
+        window.lastDailyClearTime = 0; // 新增：日結算過濾用的本地清除標記
+        
+        window.currentReportData = null; 
+        window.cardData = { champion: null, last: null };
+        window.cardImages = { champion: null, last: null };
+
+        window.trendChartInstance = null;
+
+        let currentLevelIndex = 0;
+        let timeLeft = 0;
+        let isTimerRunning = false;
+        let expectedEndTime = null; 
+        let hasPlayedWarningThisLevel = false;
+
+        const workerCode = `
+            let timerId = null;
+            self.onmessage = function(e) {
+                if (e.data.command === 'start') {
+                    const endTime = e.data.endTime;
+                    if (timerId) clearInterval(timerId);
+                    timerId = setInterval(() => {
+                        const now = Date.now();
+                        const remain = Math.max(0, Math.round((endTime - now) / 1000));
+                        self.postMessage({ type: 'tick', timeLeft: remain });
+                    }, 250);
+                } else if (e.data.command === 'pause') {
+                    if (timerId) clearInterval(timerId);
+                    timerId = null;
+                }
+            };
+        `;
+        const timerWorker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' })));
+        
+        timerWorker.onmessage = function(e) {
+            if (e.data.type === 'tick' && isTimerRunning) {
+                timeLeft = e.data.timeLeft;
+                updateTimerDisplay();
+                
+                if (timeLeft === 30 && !hasPlayedWarningThisLevel) {
+                    hasPlayedWarningThisLevel = true;
+                    globalWarningSound.play().catch(console.error);
+                    triggerSystemNotification("⚠️ 倒數 30 秒警告", "本級別盲注即將結束，請玩家做好升盲準備！");
+                }
+                
+                if (timeLeft <= 0) {
+                    timerWorker.postMessage({ command: 'pause' });
+                    expectedEndTime = null;
+                    globalRiseSound.play().catch(console.error);
+                    
+                    if (currentLevelIndex < blindStructure.length - 1) {
+                        currentLevelIndex++;
+                        timeLeft = blindStructure[currentLevelIndex].time * 60;
+                        hasPlayedWarningThisLevel = false;
+                        updateBlindDisplay();
+                        
+                        const nextBlind = blindStructure[currentLevelIndex];
+                        triggerSystemNotification("🔔 盲注已升級！", `目前進入第 ${nextBlind.level} 級別\n小盲/大盲: ${nextBlind.sb} / ${nextBlind.bb}`);
+
+                        if (isTimerRunning) {
+                            expectedEndTime = Date.now() + timeLeft * 1000;
+                            timerWorker.postMessage({ command: 'start', endTime: expectedEndTime });
+                            if (window.userRole === 'admin') {
+                                syncTimerToCloud(); 
+                            }
+                        }
+                    } else {
+                        pauseTimer();
+                    }
+                }
+            }
+        };
+
+        let blindStructure = [
+            { level: 1, sb: 100, bb: 200, time: 10 },
+            { level: 2, sb: 200, bb: 400, time: 10 },
+            { level: 3, sb: 400, bb: 800, time: 10 },
+            { level: 4, sb: 800, bb: 1600, time: 10 },
+            { level: 5, sb: 1600, bb: 3200, time: 10 },
+            { level: 6, sb: 3000, bb: 6000, time: 10 },
+            { level: 7, sb: 6000, bb: 12000, time: 10 },
+            { level: 8, sb: 12000, bb: 24000, time: 10 },
+            { level: 9, sb: 24000, bb: 48000, time: 10 },
+            { level: 10, sb: 48000, bb: 96000, time: 10 }
+        ];
+
+        const fixedPlayerList = ["迪西", "植物", "六三無敵", "Pork", "建中", "Chris", "采熙", "曉晴", "大熊", "李老闆"];
+        
+        function playRiseSynth() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                [0, 0.15].forEach((delay, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33 + idx * 100, now + delay); 
+                    gain.gain.setValueAtTime(0.1, now + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.2);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + delay);
+                    osc.stop(now + delay + 0.2);
+                });
+            } catch(e){}
+        }
+
+        function playWarningSynth() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, now); 
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            } catch(e){}
+        }
+
+        function playJusticeSynth() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                const melody = [261.63, 329.63, 392.00, 523.25, 659.25]; 
+                melody.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                    gain.gain.setValueAtTime(0.05, now + idx * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.12);
+                    osc.stop(now + idx * 0.12 + 0.4);
+                });
+            } catch(e){}
+        }
+
+        function playBoomSynth() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(0.01, now + 0.5);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } catch(e){}
+        }
+
+        class SafeAudio {
+            constructor(src, fallbackFn) {
+                this.src = src;
+                this.fallbackFn = fallbackFn;
+                this.audio = null;
+                this.hasError = false;
+                this.volumeLevel = 1;
+            }
+            init() {
+                if (this.audio) return;
+                try {
+                    this.audio = new Audio(this.src);
+                    this.audio.volume = this.volumeLevel;
+                    this.audio.addEventListener('error', () => {
+                        this.hasError = true;
+                    });
+                } catch (e) {
+                    this.hasError = true;
+                }
+            }
+            play(isPreheat = false) {
+                this.init();
+                if (this.hasError || !this.audio) {
+                    if (!isPreheat) this.fallbackFn();
+                    return Promise.resolve();
+                }
+                
+                if (isPreheat) {
+                    this.audio.muted = true;
+                    this.audio.volume = 0;
+                } else {
+                    this.audio.muted = false;
+                    this.audio.volume = this.volumeLevel;
+                }
+                
+                return this.audio.play().catch(e => {
+                    if (!isPreheat) this.fallbackFn();
+                });
+            }
+            pause() {
+                if (this.audio) {
+                    try { this.audio.pause(); } catch(e){}
+                }
+            }
+            set currentTime(val) {
+                if (this.audio) {
+                    try { this.audio.currentTime = val; } catch(e){}
+                }
+            }
+            get paused() {
+                return this.audio ? this.audio.paused : true;
+            }
+            set volume(val) {
+                this.volumeLevel = val;
+                if (this.audio) {
+                    try { this.audio.volume = val; } catch(e){}
+                }
+            }
+        }
+
+        let globalRiseSound = new SafeAudio('risebb.m4a', playRiseSynth);
+        let globalWarningSound = new SafeAudio('timesup1.m4a', playWarningSynth);
+        const justiceAudio = new SafeAudio('justice.mp3', playJusticeSynth);
+        const boomAudio = new SafeAudio('boom.mp3', playBoomSynth);
+
+        window.playJusticeMusic = () => { justiceAudio.play(); };
+        window.playBoomMusic = () => { boomAudio.play(); };
+        
+        function triggerSystemNotification(title, message) {
+            if (!("Notification" in window)) return;
+            
+            if (Notification.permission === "granted") {
+                try {
+                    const notification = new Notification(title, {
+                        body: message,
+                        icon: 'icon-192x192.png',
+                        requireInteraction: false
+                    });
+                    
+                    if (navigator.vibrate) {
+                        navigator.vibrate([200, 100, 200]);
+                    }
+                } catch (e) {
+                    console.error("Local notification display failed:", e);
+                }
+            }
+        }
+
+        window.customAlert = function(msg) {
+            return new Promise(resolve => {
+                const modal = document.getElementById('custom-modal');
+                document.getElementById('modal-msg').innerHTML = msg.replace(/\n/g, '<br>');
+                document.getElementById('modal-cancel').classList.add('hidden');
+                document.getElementById('modal-confirm').onclick = () => { modal.classList.add('hidden'); resolve(true); };
+                modal.classList.remove('hidden');
+            });
+        }
+
+        window.customConfirm = function(msg) {
+            return new Promise(resolve => {
+                const modal = document.getElementById('custom-modal');
+                document.getElementById('modal-msg').innerHTML = msg.replace(/\n/g, '<br>');
+                document.getElementById('modal-cancel').classList.remove('hidden');
+                document.getElementById('modal-confirm').onclick = () => { modal.classList.add('hidden'); resolve(true); };
+                document.getElementById('modal-cancel').onclick = () => { modal.classList.add('hidden'); resolve(false); };
+                modal.classList.remove('hidden');
+            });
+        }
+
+        window.customPrompt = function(msg) {
+            return new Promise(resolve => {
+                const modal = document.getElementById('prompt-modal');
+                const input = document.getElementById('prompt-input');
+                document.getElementById('prompt-msg').innerHTML = msg.replace(/\n/g, '<br>');
+                input.value = '';
+                document.getElementById('prompt-cancel').onclick = () => { modal.classList.add('hidden'); resolve(null); };
+                document.getElementById('prompt-confirm').onclick = () => { modal.classList.add('hidden'); resolve(input.value); };
+                modal.classList.remove('hidden');
+                input.focus();
+            });
+        }
+
+        window.checkAdmin = async function() {
+            if (window.userRole !== 'admin') {
+                await customAlert('⚠️ 權限不足：\n遊客模式僅供檢視，無法修改資料！');
+                return false;
+            }
+            return true;
+        };
+
+        window.login = async (mode) => {
+            if (mode === 'admin') {
+                const pass = document.getElementById('admin-pass').value;
+                if (pass !== '1234') {
+                    await customAlert('❌ 密碼錯誤！請重新輸入。');
+                    return;
+                }
+            }
+            
+            document.getElementById('auth-form').classList.add('hidden');
+            document.getElementById('auth-loading').classList.remove('hidden');
+            
+            try {
+                await signInAnonymously(auth);
+                window.userRole = mode;
+                document.getElementById('auth-modal').style.display = 'none';
+                
+                document.getElementById('auth-form').classList.remove('hidden');
+                document.getElementById('auth-loading').classList.add('hidden');
+                document.getElementById('admin-pass').value = '';
+                
+                if (window.isFirstLogin) {
+                    document.getElementById('start-overlay').classList.remove('hidden');
+                    setupFirestoreListeners(); 
+                    window.isFirstLogin = false;
+                } else {
+                    const roleName = mode === 'admin' ? '管理模式' : '遊客模式 (唯讀)';
+                    await customAlert(`✅ 成功切換為：${roleName}`);
+                }
+            } catch (e) {
+                console.error(e);
+                await customAlert('⚠️ Firebase 連線失敗，請檢查網路狀態。');
+                document.getElementById('auth-form').classList.remove('hidden');
+                document.getElementById('auth-loading').classList.add('hidden');
+            }
+        };
+
+        window.switchRole = function() {
+            document.getElementById('auth-modal').style.display = 'flex';
+        };
+
+        function setupFirestoreListeners() {
+            onSnapshot(historyRef, (snap) => {
+                let hist = [];
+                snap.forEach(d => hist.push(d.data()));
+                hist.sort((a, b) => a.round - b.round);
+                window.gameHistory = hist;
+                renderHistory();
+                
+                if (document.getElementById('monthly-report-list').innerHTML !== "") {
+                    const sel = document.getElementById('month-select');
+                    renderMonthlyReport(sel ? sel.value : undefined);
+                }
+                
+                if(document.getElementById('trend-page').classList.contains('active')) {
+                    renderTrendChart();
+                }
+            }, e => console.error("History sync error:", e));
+
+            onSnapshot(balancesRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    window.monthlyBalances = docSnap.data();
+                } else {
+                    window.monthlyBalances = {};
+                }
+                if (document.getElementById('monthly-report-list').innerHTML !== "") {
+                    const sel = document.getElementById('month-select');
+                    renderMonthlyReport(sel ? sel.value : undefined);
+                }
+            }, e => console.error("Balances sync error:", e));
+
+            // 新增：即時同步並聆聽雲端日結算清除時間點
+            onSnapshot(dailyClearRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    window.lastDailyClearTime = docSnap.data().timestamp || 0;
+                } else {
+                    window.lastDailyClearTime = 0;
+                }
+            }, e => console.error("Daily clear sync error:", e));
+
+            onSnapshot(timerRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    
+                    if (window.userRole === 'guest' || window.isFirstLogin) {
+                        currentLevelIndex = data.currentLevelIndex;
+                        isTimerRunning = data.isTimerRunning;
+                        
+                        if (isTimerRunning) {
+                            expectedEndTime = data.expectedEndTime;
+                            const now = Date.now();
+                            timeLeft = Math.max(0, Math.round((expectedEndTime - now) / 1000));
+                            hasPlayedWarningThisLevel = data.hasPlayedWarningThisLevel || false;
+                            
+                            updateTimerDisplay();
+                            updateBlindDisplay();
+                            timerWorker.postMessage({ command: 'start', endTime: expectedEndTime });
+                        } else {
+                            timerWorker.postMessage({ command: 'pause' });
+                            timeLeft = data.timeLeft;
+                            hasPlayedWarningThisLevel = data.hasPlayedWarningThisLevel || false;
+                            updateTimerDisplay();
+                            updateBlindDisplay();
+                        }
+                    }
+                }
+            }, e => console.error("Timer sync error:", e));
+
+            onSnapshot(poolLogsRef, (snap) => {
+                let logs = [];
+                snap.forEach(d => logs.push(d.data()));
+                logs.sort((a, b) => b.timestamp - a.timestamp);
+                window.poolLogs = logs;
+                if (document.getElementById('monthly-report-list').innerHTML !== "") {
+                    const sel = document.getElementById('month-select');
+                    renderMonthlyReport(sel ? sel.value : undefined);
+                }
+            }, e => console.error("Pool logs sync error:", e));
+        }
+
+        async function syncTimerToCloud(forceStart = false) {
+            if (window.userRole !== 'admin') return;
+            try {
+                await setDoc(timerRef, {
+                    currentLevelIndex: currentLevelIndex,
+                    isTimerRunning: forceStart ? true : isTimerRunning,
+                    expectedEndTime: expectedEndTime,
+                    timeLeft: timeLeft,
+                    hasPlayedWarningThisLevel: hasPlayedWarningThisLevel,
+                    lastUpdated: Date.now()
+                });
+            } catch(e) {
+                console.error("Cloud timer write failed:", e);
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && isTimerRunning && expectedEndTime) {
+                const now = Date.now();
+                timeLeft = Math.max(0, Math.round((expectedEndTime - now) / 1000));
+                updateTimerDisplay();
+            }
+        });
+
+        window.onload = function() {
+            addPlayerRow();
+            timeLeft = blindStructure[0].time * 60;
+            renderBlindTable();
+            updateBlindDisplay();
+            updateTimerDisplay();
+        };
+
+        window.enterGame = function() {
+            document.getElementById('start-overlay').style.display = 'none';
+            
+            if ("Notification" in window) {
+                if (Notification.permission === "default") {
+                    Notification.requestPermission().then(permission => {
+                        if (permission === "granted") {
+                            console.log("Notification permission approved!");
+                            triggerSystemNotification("♠️♥️ 魚樂玩家 ♣️♦️", "通知系統已上線，背景倒數通知已解鎖！");
+                        }
+                    });
+                }
+            }
+
+            globalRiseSound.init();
+            globalWarningSound.init();
+            justiceAudio.init();
+            boomAudio.init();
+
+            globalRiseSound.volume = 0;
+            globalWarningSound.volume = 0;
+            justiceAudio.volume = 0;
+            boomAudio.volume = 0;
+
+            globalRiseSound.play(true).then(() => { 
+                globalRiseSound.pause(); 
+                globalRiseSound.currentTime = 0; 
+                globalRiseSound.audio.muted = false;
+                globalRiseSound.volume = 1; 
+            }).catch(e => {});
+
+            globalWarningSound.play(true).then(() => { 
+                globalWarningSound.pause(); 
+                globalWarningSound.currentTime = 0; 
+                globalWarningSound.audio.muted = false;
+                globalWarningSound.volume = 1; 
+            }).catch(e => {});
+
+            justiceAudio.play(true).then(() => { 
+                justiceAudio.pause(); 
+                justiceAudio.currentTime = 0; 
+                justiceAudio.audio.muted = false;
+                justiceAudio.volume = 1; 
+            }).catch(e => {});
+
+            boomAudio.play(true).then(() => { 
+                boomAudio.pause(); 
+                boomAudio.currentTime = 0; 
+                boomAudio.audio.muted = false;
+                boomAudio.volume = 1; 
+            }).catch(e => {});
+        };
+
+        window.showPage = function(pageId, btnElement) {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            if(btnElement) {
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-nav'));
+                btnElement.classList.add('active-nav');
+            }
+            
+            if (pageId === 'report-page') {
+                window.customTotalPoolOverride = null;
+                renderMonthlyReport();
+            }
+            else if (pageId === 'score-page') {
+                renderScorePlayers();
+            }
+            else if (pageId === 'trend-page') {
+                renderTrendChart('cumulative'); 
+            }
+        };
+
+        window.addPlayerRow = function() {
+            const container = document.getElementById('player-list-container');
+            const rowCount = container.children.length + 1;
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-2 bg-black/50 p-2 rounded border border-gray-800 player-row-item';
+            
+            let optionsHTML = `<option value="" class="bg-gray-900 text-white">SELECT...</option>` + 
+                   fixedPlayerList.map(name => `<option value="${name}" class="bg-gray-900 text-white">${name}</option>`).join('') + 
+                   `<option value="custom" class="bg-gray-900 text-cyan-400">-- 自訂義 --</option>`;
+
+            div.innerHTML = `
+                <span class="text-cyan-500 font-teko text-xl min-w-[24px]">#${rowCount}</span>
+                <select onchange="handleSelectChange(this)" class="player-select flex-1 bg-gray-900 border border-gray-700 text-white rounded p-1 text-sm outline-none focus:border-cyan-500 h-[35px]">
+                    ${optionsHTML}
+                </select>
+                <input type="text" placeholder="輸入姓名" class="custom-name hidden flex-1 bg-gray-900 border border-gray-700 text-white rounded p-1 text-sm outline-none focus:border-cyan-500 h-[35px]" oninput="checkAutoAdd(this)">
+                
+                <button onclick="toggleRowDealer(this)" class="dealer-btn px-2 py-1 bg-gray-800 border border-gray-600 rounded text-xs transition h-[35px]">🔘 D</button>
+                <button onclick="toggleRowContrib(this)" class="contrib-btn px-2 py-1 border border-green-500 text-green-500 bg-green-900/20 rounded text-xs transition h-[35px]" data-active="true">💰 IN</button>
+                <button onclick="removePlayerRow(this)" class="px-2 py-1 border border-red-500 text-red-500 bg-red-900/20 hover:bg-red-500 hover:text-white rounded text-xs transition h-[35px]">🗑</button>
+            `;
+            container.appendChild(div);
+            updatePlayerNumbers();
+        };
+
+        window.handleSelectChange = function(select) {
+            const row = select.closest('.player-row-item');
+            const input = row.querySelector('.custom-name');
+            if (select.value === 'custom') {
+                select.classList.add('hidden');
+                input.classList.remove('hidden');
+                input.focus();
+            }
+            checkAutoAdd(select);
+        };
+
+        window.checkAutoAdd = function(element) {
+            const container = document.getElementById('player-list-container');
+            const row = element.closest('.player-row-item');
+            const isLastRow = row === container.lastElementChild;
+            let hasValue = (element.tagName === 'SELECT') ? (element.value !== "" && element.value !== "custom") : (element.value.trim() !== "");
+            if (isLastRow && hasValue) addPlayerRow();
+        };
+
+        window.toggleRowDealer = function(btn) {
+            document.querySelectorAll('.dealer-btn').forEach(b => {
+                b.className = 'dealer-btn px-2 py-1 bg-gray-800 border border-gray-600 rounded text-xs transition h-[35px] text-gray-300';
+            });
+            btn.className = 'dealer-btn px-2 py-1 border border-red-500 text-red-500 bg-red-900/30 rounded text-xs transition h-[35px] shadow-[0_0_5px_#ff073a]';
+        };
+
+        window.toggleRowContrib = function(btn) {
+            const isActive = btn.getAttribute('data-active') === 'true';
+            if (isActive) {
+                btn.setAttribute('data-active', 'false');
+                btn.className = 'contrib-btn px-2 py-1 border border-red-500 text-red-500 bg-red-900/20 rounded text-xs transition h-[35px]';
+                btn.textContent = '🚫 OUT';
+            } else {
+                btn.setAttribute('data-active', 'true');
+                btn.className = 'contrib-btn px-2 py-1 border border-green-500 text-green-500 bg-green-900/20 rounded text-xs transition h-[35px]';
+                btn.textContent = '💰 IN';
+            }
+        };
+
+        window.removePlayerRow = function(btn) {
+            btn.closest('.player-row-item').remove();
+            updatePlayerNumbers();
+            if (document.getElementById('player-list-container').children.length === 0) addPlayerRow(); 
+        };
+
+        function updatePlayerNumbers() {
+            document.querySelectorAll('.player-row-item').forEach((row, idx) => row.querySelector('span').textContent = `#${idx + 1}`);
+        }
+
+        window.syncPlayers = async function() {
+            if (!(await checkAdmin())) return;
+            const rows = document.querySelectorAll('.player-row-item');
+            let newPlayers = [];
+            rows.forEach(row => {
+                const select = row.querySelector('.player-select');
+                const input = row.querySelector('.custom-name');
+                const isDealer = row.querySelector('.dealer-btn').classList.contains('border-red-500');
+                const isContrib = row.querySelector('.contrib-btn').getAttribute('data-active') === 'true';
+                let name = select.value === 'custom' ? input.value.trim() : select.value;
+                if (name) {
+                    newPlayers.push({ name, isDealer, contribution: isContrib ? 50 : 0, score: 0, rebuy: 0, bonus: 0, bounty: 0 });
+                }
+            });
+            window.players = newPlayers;
+            renderScorePlayers();
+            await customAlert(`✅ 系統名單已同步，共載入 ${players.length} 名單位！`);
+        };
+
+        let dealerHistory = [];
+        window.startDrawProcess = async function() {
+            if (!(await checkAdmin())) return;
+            const btnObj = document.querySelectorAll('.nav-btn')[1]; 
+            showPage('draw-page', btnObj);
+            const container = document.getElementById('draw-result-container');
+            if (players.length === 0) {
+                container.innerHTML = '<p class="text-red-500 text-xl font-bold" style="text-shadow:0 0 10px #f00;">⚠️ DATA EMPTY: 請先在魚群管理新增玩家！</p>';
+                return;
+            }
+            
+            let manualDealer = players.find(p => p.isDealer);
+            let dealer = manualDealer;
+            if (!dealer) {
+                let candidates = players.filter(p => !dealerHistory.includes(p.name));
+                if (candidates.length === 0) { dealerHistory = []; candidates = players; }
+                dealer = candidates[Math.floor(Math.random() * candidates.length)];
+            }
+            dealerHistory.push(dealer.name);
+
+            let others = players.filter(p => p.name !== dealer.name).sort(() => 0.5 - Math.random());
+            let finalSeats = [dealer, ...others];
+            let button = finalSeats[Math.floor(Math.random() * finalSeats.length)];
+
+            container.innerHTML = `
+                <h3 class="text-3xl text-cyan-400 font-teko mb-6 tracking-widest animate-pulse">ROLLING SLOTS...</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-6 mb-8 w-full max-w-2xl" id="slot-grid">
+                    ${finalSeats.map((p, i) => `
+                        <div class="slot-machine-box p-4 rounded-lg flex items-center justify-center h-20">
+                            ${i === 0 ? '<span class="absolute -top-2 -right-2 bg-red-600 text-xs px-2 py-0.5 rounded border border-white font-bold z-10 box-shadow:0 0 5px red;">D</span>' : ''}
+                            <span class="text-cyan-800 text-xs absolute left-2 top-2">#${i + 1}</span> 
+                            <span class="slot-text text-xl font-bold text-gray-500 blur-[1px]">???</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            const slots = document.querySelectorAll('.slot-text');
+            const duration = 2500;
+            const intervalTime = 80;
+            let elapsed = 0;
+            
+            const spin = setInterval(() => {
+                slots.forEach(slot => slot.textContent = players[Math.floor(Math.random() * players.length)].name);
+                elapsed += intervalTime;
+                if (elapsed >= duration) {
+                    clearInterval(spin);
+                    
+                    container.innerHTML = `
+                        <div class="w-full text-center fade-in">
+                            <div class="text-xl mb-4 bg-yellow-900/30 border border-yellow-500 p-4 rounded shadow-[0_0_15px_rgba(255,255,0,0.3)] inline-block">
+                                🏆 BTN LOCATION: <span class="text-yellow-400 font-bold text-2xl">${button.name}</span>
+                            </div>
+                            <div class="text-xl mb-8 bg-red-900/30 border border-red-500 p-4 rounded text-white shadow-[0_0_15px_rgba(255,0,0,0.3)] font-teko tracking-widest uppercase">
+                                🃏 DEALER: ${dealer.name}
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-6 mb-8 w-full max-w-2xl mx-auto">
+                                ${finalSeats.map((p, i) => {
+                                    let nameColor = "text-cyan-300";
+                                    let textShadow = "0 0 5px #0ff";
+                                    let borderColor = "#0ff";
+                                    let boxGlow = "rgba(0,255,255,0.6)";
+                                    let insetGlow = "rgba(0,255,255,0.1)";
+                                    let badges = [];
+                                    
+                                    let isDealer = i === 0;
+                                    let isBTN = p.name === button.name;
+
+                                    if (isDealer) {
+                                        nameColor = "text-red-500";
+                                        textShadow = "0 0 10px #ff073a";
+                                        borderColor = "#ff073a";
+                                        boxGlow = "rgba(255,7,58,0.6)";
+                                        insetGlow = "rgba(255,7,58,0.2)";
+                                        badges.push('<span class="bg-red-600 text-[10px] sm:text-xs px-1.5 py-0.5 rounded border border-red-300 font-bold text-white shadow-[0_0_8px_red]">D</span>');
+                                    }
+                                    if (isBTN) {
+                                        if (!isDealer) {
+                                            nameColor = "text-yellow-400";
+                                            textShadow = "0 0 10px #ff0";
+                                            borderColor = "#ffea00";
+                                            boxGlow = "rgba(255,234,0,0.6)";
+                                            insetGlow = "rgba(255,234,0,0.2)";
+                                        }
+                                        badges.push('<span class="bg-yellow-500 text-[10px] sm:text-xs px-1.5 py-0.5 rounded border border-yellow-300 font-bold text-black shadow-[0_0_8px_yellow]">BTN</span>');
+                                    }
+                                    
+                                    // 移到框內右上角，避免被 overflow: hidden 裁切
+                                    let badgeHtml = badges.length > 0 ? `<div class="absolute top-1.5 right-1.5 flex gap-1 z-10">${badges.join('')}</div>` : '';
+
+                                    return `
+                                    <div class="slot-machine-box p-4 rounded flex items-center justify-center h-20 transition-all duration-300" style="border-color: ${borderColor}; box-shadow: 0 0 10px ${boxGlow}, inset 0 0 20px ${insetGlow};">
+                                        ${badgeHtml}
+                                        <span class="text-cyan-700 font-teko text-lg absolute left-2 top-2">#${i + 1}</span> 
+                                        <span class="${nameColor} text-xl font-bold" style="text-shadow: ${textShadow};">${p.name}</span>
+                                    </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                            <div class="flex justify-center gap-4">
+                                <button onclick="startDrawProcess()" class="neon-btn neon-magenta px-6 py-2 rounded">🔄 ROLL AGAIN</button>
+                                <button onclick="showPage('timer-page', document.querySelectorAll('.nav-btn')[2])" class="neon-btn neon-cyan px-6 py-2 rounded">✅ CONFIRM & PLAY</button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }, intervalTime);
+        };
+
+        window.updateBlindDisplay = function() {
+            const blind = blindStructure[currentLevelIndex];
+            document.getElementById('current-level').textContent = blind.level;
+            document.getElementById('blind-display').textContent = `SB: ${blind.sb} / BB: ${blind.bb}`;
+            const alertTag = document.getElementById('alert-tag');
+            if (blind.sb >= 3000) alertTag.classList.remove('hidden');
+            else alertTag.classList.add('hidden');
+            renderBlindTable();
+        };
+
+        window.renderBlindTable = function() {
+            const tbody = document.querySelector('#blind-table tbody');
+            if (!tbody) return;
+            tbody.innerHTML = blindStructure.map((b, idx) => `
+                <tr class="${idx === currentLevelIndex ? 'bg-cyan-900/30 font-bold border-l-2 border-r-2 border-cyan-400' : ''}">
+                    <td class="p-2">${b.level}</td>
+                    <td class="p-2 font-mono ${b.sb >= 3000 ? 'text-red-400 font-bold drop-shadow-[0_0_5px_#f00]' : 'text-gray-300'}">${b.sb}/${b.bb}</td>
+                    <td class="p-2">${b.time}m</td>
+                </tr>
+            `).join('');
+        };
+
+        window.updateTimerDisplay = function() {
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${m}:${s}`;
+            const container = document.querySelector('.timer-container');
+            container.style.animationDuration = (timeLeft <= 10 && timeLeft > 0) ? "0.5s" : "1.5s";
+        };
+
+        function startTimerLocal() {
+            timerWorker.postMessage({ command: 'start', endTime: expectedEndTime });
+        }
+
+        window.startTimer = async function() {
+            if (isTimerRunning) return;
+            if (window.userRole !== 'admin') {
+                await customAlert("⚠️ 您不是管理員，無法啟動計時器！");
+                return;
+            }
+            isTimerRunning = true;
+            expectedEndTime = Date.now() + timeLeft * 1000;
+            updateTimerDisplay();
+            
+            startTimerLocal();
+            syncTimerToCloud();
+        };
+
+        window.pauseTimer = async function() { 
+            if (window.userRole !== 'admin' && isTimerRunning) {
+                await customAlert("⚠️ 您不是管理員，無法暫停計時器！");
+                return;
+            }
+            isTimerRunning = false;
+            timerWorker.postMessage({ command: 'pause' });
+            expectedEndTime = null;
+            
+            syncTimerToCloud();
+        };
+        
+        window.nextLevel = async function() { 
+            if (window.userRole !== 'admin') {
+                await customAlert("⚠️ 您不是管理員，無法調整盲注級別！");
+                return;
+            }
+            if (currentLevelIndex < blindStructure.length - 1) { 
+                currentLevelIndex++; 
+                timeLeft = blindStructure[currentLevelIndex].time * 60; 
+                hasPlayedWarningThisLevel = false; 
+                if (isTimerRunning) {
+                    expectedEndTime = Date.now() + timeLeft * 1000; 
+                    timerWorker.postMessage({ command: 'start', endTime: expectedEndTime });
+                }
+                updateBlindDisplay(); 
+                updateTimerDisplay(); 
+                globalRiseSound.play().catch(()=>{}); 
+                
+                syncTimerToCloud();
+            } else { 
+                customAlert("已經是最終級別囉！"); 
+                pauseTimer(); 
+            } 
+        };
+        
+        window.prevLevel = async function() { 
+            if (window.userRole !== 'admin') {
+                await customAlert("⚠️ 您不是管理員，無法調整盲注級別！");
+                return;
+            }
+            if (currentLevelIndex > 0) { 
+                currentLevelIndex--; 
+                timeLeft = blindStructure[currentLevelIndex].time * 60; 
+                hasPlayedWarningThisLevel = false; 
+                if (isTimerRunning) {
+                    expectedEndTime = Date.now() + timeLeft * 1000;
+                    timerWorker.postMessage({ command: 'start', endTime: expectedEndTime });
+                }
+                updateBlindDisplay(); 
+                updateTimerDisplay(); 
+                
+                syncTimerToCloud();
+            } 
+        };
+        
+        window.resetTimer = async function() { 
+            if (window.userRole !== 'admin') {
+                await customAlert("⚠️ 您不是管理員，無法重置計時器！");
+                return;
+            }
+            pauseTimer(); 
+            timeLeft = blindStructure[currentLevelIndex].time * 60; 
+            hasPlayedWarningThisLevel = false; 
+            updateTimerDisplay(); 
+            
+            syncTimerToCloud();
+        };
+
+        window.setupPlayersMode = async function(count) {
+            if (window.userRole !== 'admin') {
+                await customAlert("⚠️ 您不是管理員，無法更改玩家模式時間！");
+                return;
+            }
+            pauseTimer();
+            const min = count === 7 ? 15 : (count === 5 ? 10 : 8);
+            timeLeft = min * 60;
+            hasPlayedWarningThisLevel = false;
+            updateTimerDisplay();
+            
+            syncTimerToCloud();
+            await customAlert(`SYSTEM MODE: ${count}P\nTimer updated to ${min} mins!`);
+        };
+
+        window.generateMultiplierBlinds = async function() {
+            if (window.userRole !== 'admin') {
+                await customAlert("⚠️ 您不是管理員，無法重新生成盲注表！");
+                return;
+            }
+            const sbInput = parseInt(document.getElementById('gen-sb').value) || 100;
+            const bbInput = parseInt(document.getElementById('gen-bb').value) || 200;
+            const timeInput = parseInt(document.getElementById('gen-time').value) || 15;
+            const roundsInput = parseInt(document.getElementById('gen-rounds').value) || 10;
+            let newBlinds = [];
+            let currentSb = sbInput, currentBb = bbInput, isAdjusted = false;
+            for (let i = 0; i < roundsInput; i++) {
+                if (!isAdjusted && currentBb >= 6400) { currentSb = 3000; currentBb = 6000; isAdjusted = true; }
+                newBlinds.push({ level: i + 1, sb: currentSb, bb: currentBb, time: timeInput });
+                currentSb *= 2; currentBb *= 2;
+            }
+            blindStructure = newBlinds; currentLevelIndex = 0; timeLeft = blindStructure[0].time * 60; hasPlayedWarningThisLevel = false;
+            pauseTimer(); renderBlindTable(); updateBlindDisplay(); updateTimerDisplay();
+            
+            syncTimerToCloud();
+        };
+
+        window.startNewHand = async function() {
+            if (!(await checkAdmin())) return;
+            if (!(await customConfirm("確定開始新局？\n(牌局數+1，時間重置，玩家積分狀態歸零)"))) return;
+            saveState();
+            window.currentHand++;
+            document.getElementById('hand-display').textContent = window.currentHand;
+            currentLevelIndex = 0; timeLeft = blindStructure[0].time * 60; hasPlayedWarningThisLevel = false;
+            updateBlindDisplay(); updateTimerDisplay(); pauseTimer();
+            players.forEach(p => { p.score = 0; p.rebuy = 0; p.bonus = 0; p.bounty = 0; p.contribution = (p.contribution === 0) ? 0 : 50; });
+            renderScorePlayers();
+            
+            syncTimerToCloud();
+        };
+
+        window.resetHand = function() { window.currentHand = 1; document.getElementById('hand-display').textContent = window.currentHand; };
+
+        window.saveState = function() {
+            historyStack.push({ players: JSON.parse(JSON.stringify(players)), currentLevelIndex, currentHand: window.currentHand });
+            if (historyStack.length > 10) historyStack.shift();
+            document.getElementById('undo-btn').disabled = false;
+        };
+        
+        window.undo = async function() {
+            if (!(await checkAdmin())) return;
+            if (historyStack.length === 0) return;
+            let state = historyStack.pop();
+            players = state.players; currentLevelIndex = state.currentLevelIndex; window.currentHand = state.currentHand;
+            document.getElementById('hand-display').textContent = window.currentHand;
+            timeLeft = blindStructure[currentLevelIndex].time * 60; hasPlayedWarningThisLevel = false;
+            updateBlindDisplay(); updateTimerDisplay(); renderScorePlayers();
+            document.getElementById('undo-btn').disabled = historyStack.length === 0;
+            
+            syncTimerToCloud();
+        };
+
+        window.renderScorePlayers = function() {
+            const list = document.getElementById('player-score-list');
+            if (!list) return;
+            if (players.length === 0) { list.innerHTML = '<p class="text-center text-gray-500">NO DATA FOUND.</p>'; return; }
+            list.innerHTML = '';
+            players.forEach((p, idx) => {
+                const li = document.createElement('li');
+                li.className = 'bg-black/50 border border-gray-700 rounded-lg p-4 flex flex-col gap-2 hover:border-cyan-500/50 transition';
+                
+                let scoreColorClass = 'text-gray-400';
+                if (p.score > 0) scoreColorClass = 'text-green-400 drop-shadow-[0_0_8px_rgba(74,222,128,0.8)]';
+                else if (p.score < 0) scoreColorClass = 'text-red-500 drop-shadow-[0_0_8px_rgba(248,113,113,0.8)]';
+                
+                li.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-gray-800 pb-2">
+                        <span class="font-bold text-lg text-cyan-300">${p.isDealer ? '<span class="text-red-500 mr-2 border border-red-500 px-1 text-sm bg-red-900/30 shadow-[0_0_5px_red]">D</span>' : ''}${p.name}</span>
+                        <span class="text-xs px-2 py-1 border ${p.contribution > 0 ? 'border-green-500 text-green-400 bg-green-900/20 shadow-[0_0_5px_lime]' : 'border-red-500 text-red-400 bg-red-900/20 shadow-[0_0_5px_red]'}">
+                            ${p.contribution > 0 ? '💰 IN' : '🚫 OUT'}
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 pt-2 text-gray-400 text-sm">
+                        <div class="flex items-center gap-1">獵頭: 
+                            <input type="number" value="${p.bounty || 0}" onchange="updateBounty(${idx}, this.value)" class="w-10 bg-gray-900 text-magenta-400 border border-gray-700 rounded text-center h-6 outline-none focus:border-magenta-500">
+                            <button onclick="triggerBountyAdd(${idx})" class="neon-btn neon-magenta px-1 text-xs rounded">+1</button>
+                        </div>
+                        <div class="flex items-center gap-1">獎勵:
+                            <input type="number" value="${p.bonus || 0}" onchange="updateBonus(${idx}, this.value)" class="w-10 bg-gray-900 text-yellow-400 border border-gray-700 rounded text-center h-6 outline-none focus:border-yellow-500">
+                            <button onclick="triggerBonusAdd(${idx})" class="neon-btn neon-yellow px-1 text-xs rounded">+1</button>
+                        </div>
+                        <div class="flex items-center gap-1">土地公:
+                            <input type="number" value="${p.rebuy || 0}" onchange="updateRebuy(${idx}, this.value)" class="w-10 bg-gray-900 text-cyan-400 border border-gray-700 rounded text-center h-6 outline-none focus:border-cyan-500">
+                            <button onclick="triggerRebuyAdd(${idx})" class="neon-btn neon-cyan px-1 text-xs rounded">+1</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-3 mt-2 pt-2 border-t border-gray-800">
+                        <div class="flex justify-between px-2 font-teko text-xl tracking-wider">
+                            <span>SCORE: <b class="text-2xl ml-2 ${scoreColorClass}">${p.score}</b></span>
+                            <span>POOL: <b class="text-yellow-400 text-2xl ml-2 drop-shadow-[0_0_8px_rgba(250,204,21,0.8)]">${p.contribution}</b></span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="updateScore(${idx}, 200)" class="neon-btn neon-green py-1 rounded text-sm flex-1">+200</button>
+                            <button onclick="updateScore(${idx}, -200)" class="neon-btn neon-red py-1 rounded text-sm flex-1">-200</button>
+                            <button onclick="updateScore(${idx}, 50)" class="neon-btn neon-green py-1 rounded text-sm flex-1">+50</button>
+                            <button onclick="updateScore(${idx}, -50)" class="neon-btn neon-red py-1 rounded text-sm flex-1">-50</button>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+        };
+
+        window.updateScore = async function(i, val) { if (!(await checkAdmin())) return; saveState(); players[i].score += parseInt(val) || 0; renderScorePlayers(); };
+        window.updateBonus = async function(i, val) { if (!(await checkAdmin())) return; saveState(); players[i].bonus = parseInt(val) || 0; renderScorePlayers(); };
+        window.updateBounty = async function(i, val) { if (!(await checkAdmin())) return; saveState(); players[i].bounty = parseInt(val) || 0; renderScorePlayers(); };
+        window.updateRebuy = async function(i, val) { if (!(await checkAdmin())) return; saveState(); players[i].rebuy = parseInt(val) || 0; renderScorePlayers(); };
+        
+        window.triggerBonusAdd = async function(index) { if (!(await checkAdmin())) return; saveState(); players[index].bonus = (players[index].bonus || 0) + 1; players[index].score += 100; players.forEach((p, i) => { if (i !== index) p.score -= 100; }); renderScorePlayers(); };
+        window.triggerBountyAdd = async function(index) { if (!(await checkAdmin())) return; saveState(); players[index].bounty = (players[index].bounty || 0) + 1; players[index].score += 50; renderScorePlayers(); };
+        window.triggerRebuyAdd = async function(index) {
+            if (!(await checkAdmin())) return; 
+            saveState(); 
+            players[index].rebuy = (players[index].rebuy || 0) + 1;
+            renderScorePlayers();
+            
+            if (players[index].contribution === 0) { 
+                await customAlert("STATUS: OUT. 無法增加獎池。"); 
+                return; 
+            }
+            
+            players[index].contribution += 50; 
+            renderScorePlayers(); 
+        };
+
+        window.endRound = async function() {
+            if (!(await checkAdmin())) return;
+            if (players.length === 0) { await customAlert("NO DATA."); return; }
+            if (!(await customConfirm("確定要結算本局並上傳至雲端伺服器嗎？"))) return;
+
+            const now = new Date();
+            const roundNumber = window.gameHistory.length + 1;
+            let snapshot = {
+                round: roundNumber,
+                players: JSON.parse(JSON.stringify(players)),
+                year: now.getFullYear(),
+                month: now.getMonth() + 1,
+                timestamp: now.toLocaleString(),
+                timestampMs: now.getTime() // 新增毫秒級時間戳，方便後續精確過濾
+            };
+            
+            const docId = `${snapshot.year}_${snapshot.month}_round${roundNumber}_${Date.now()}`;
+            try {
+                await setDoc(doc(historyRef, docId), snapshot);
+                await customAlert(`✅ UPLOAD COMPLETE! 第 ${roundNumber} 局已同步至雲端。`);
+            } catch(e) {
+                console.error(e);
+                await customAlert("⚠️ 上傳失敗，請檢查權限或網路。");
+            }
+        };
+
+        window.renderHistory = function() {
+            const container = document.getElementById('history-list');
+            if (!container) return;
+            if (window.gameHistory.length === 0) { container.innerHTML = "<p class='text-center text-gray-600 mt-10'>[NO RECORDS FOUND]</p>"; return; }
+
+            container.innerHTML = [...window.gameHistory].reverse().map(record => `
+                <div class="bg-[#111] border border-cyan-900/50 rounded-lg p-4 shadow-[0_0_10px_rgba(0,255,255,0.05)]">
+                    <h3 class="text-sm text-cyan-500 mb-2 font-teko tracking-wider">ROUND ${record.round} <span class="text-gray-500 ml-2 text-xs">(${record.timestamp})</span></h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-center text-xs glass-table whitespace-nowrap">
+                            <thead class="text-gray-400">
+                                <tr><th class="p-2">NAME</th><th class="p-2">SCORE</th><th class="p-2">REBUY</th><th class="p-2">POOL</th></tr>
+                            </thead>
+                            <tbody>
+                                ${record.players.map(p => `
+                                    <tr>
+                                        <td class="p-2 text-gray-300 ${p.isDealer?'text-magenta-400 font-bold':''}">${p.name}</td>
+                                        <td class="p-2 font-bold font-teko text-base ${p.score > 0 ? 'text-green-400' : (p.score < 0 ? 'text-red-400' : 'text-gray-500')}">${p.score}</td>
+                                        <td class="p-2 text-yellow-500">${p.rebuy || 0}</td>
+                                        <td class="p-2 text-cyan-400">${p.contribution}</td> 
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.renderMonthlyReport = function(selectedMonthYear) {
+            const now = new Date();
+            const val = selectedMonthYear || `${now.getMonth() + 1}-${now.getFullYear()}`;
+            const targetMonth = parseInt(val.split('-')[0]);
+            const targetYear = parseInt(val.split('-')[1]);
+            
+            const currentMonthKey = `${targetMonth}-${targetYear}`;
+            let prevMonth = targetMonth === 1 ? 12 : targetMonth - 1;
+            let prevYear = targetMonth === 1 ? targetYear - 1 : targetYear;
+            const prevMonthKey = `${prevMonth}-${prevYear}`;
+            
+            let options = "";
+            for (let m = 1; m <= 12; m++) {
+                let v = `${m}-${targetYear}`;
+                options += `<option value="${v}" ${v === val ? 'selected' : ''} class="bg-gray-900 text-cyan-400">${targetYear} / ${m.toString().padStart(2, '0')}</option>`;
+            }
+
+            let reportMap = {};
+            window.gameHistory.forEach(round => {
+                if (Number(round.year) === targetYear && Number(round.month) === targetMonth) {
+                    round.players.forEach(p => {
+                        if (!reportMap[p.name]) reportMap[p.name] = { name: p.name, score: 0, games: 0, contribution: 0 };
+                        reportMap[p.name].score += (Number(p.score) || 0);
+                        reportMap[p.name].games += 1;
+                        reportMap[p.name].contribution += (Number(p.contribution) || 0);
+                    });
+                }
+            });
+
+            const sortedNames = Object.keys(reportMap).sort((a, b) => {
+                const aQual = reportMap[a].games >= 6, bQual = reportMap[b].games >= 6;
+                if (aQual !== bQual) return bQual - aQual;
+                return reportMap[b].score - reportMap[a].score;
+            });
+
+            const currentMonthContribution = Object.values(reportMap).reduce((sum, p) => sum + p.contribution, 0);
+            const prevBalance = window.monthlyBalances[prevMonthKey] || 0;
+            const calculatedTotalPool = prevBalance + currentMonthContribution;
+            const totalPool = window.customTotalPoolOverride !== null ? window.customTotalPoolOverride : calculatedTotalPool;
+            
+            let rewards = {};
+            const poolForRewards = totalPool * 0.5;
+            const qualifiedNames = sortedNames.filter(n => reportMap[n].games >= 6);
+            
+            if (qualifiedNames.length > 0) {
+                const topScore = reportMap[qualifiedNames[0]].score;
+                const firstPlaceNames = qualifiedNames.filter(n => reportMap[n].score === topScore);
+
+                if (firstPlaceNames.length > 1) {
+                    const splitPrize = poolForRewards / firstPlaceNames.length;
+                    firstPlaceNames.forEach(n => rewards[n] = splitPrize);
+                } else {
+                    rewards[firstPlaceNames[0]] = poolForRewards * 0.65;
+                    const remainingNames = qualifiedNames.filter(n => reportMap[n].score < topScore);
+                    if (remainingNames.length > 0) {
+                        const secondScore = reportMap[remainingNames[0]].score;
+                        const secondPlaceNames = remainingNames.filter(n => reportMap[n].score === secondScore);
+                        const splitSecondPrize = (poolForRewards * 0.35) / secondPlaceNames.length;
+                        secondPlaceNames.forEach(n => rewards[n] = splitSecondPrize);
+                    }
+                }
+            }
+
+            const distributedPrize = Object.values(rewards).reduce((sum, p) => sum + p, 0);
+            const nextBalance = totalPool - distributedPrize;
+            const isSettled = window.monthlyBalances[currentMonthKey] !== undefined;
+
+            window.currentReportData = { sortedNames, reportMap, rewards };
+
+            const monthLogs = (window.poolLogs || []).filter(l => l.month === currentMonthKey);
+            let logsHtml = monthLogs.length === 0 
+                ? `<li class="text-gray-500 text-sm">無手動變更紀錄</li>`
+                : monthLogs.map(l => `
+                    <li class="bg-gray-900/50 p-3 rounded border border-gray-800 text-sm flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                        <div class="text-gray-300">
+                            <span class="text-yellow-500 font-bold">$${l.newPool}</span> 
+                            <span class="mx-2">|</span> 
+                            <span class="text-cyan-300">理由:</span> ${l.reason}
+                        </div>
+                        <div class="text-xs text-gray-500">${l.dateStr}</div>
+                    </li>
+                `).join('');
+
+            const list = document.getElementById('monthly-report-list');
+            if (!list) return;
+
+            list.innerHTML = `
+                <div class="w-full flex justify-center mb-6">
+                    <select id="month-select" onchange="window.customTotalPoolOverride=null; renderMonthlyReport(this.value)" class="bg-black border border-cyan-500 rounded p-2 outline-none font-bold text-lg text-cyan-400 font-teko tracking-wider">
+                        ${options}
+                    </select>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full mb-6 font-teko">
+                    <div class="bg-[#111] border border-gray-600 rounded p-4 text-center">
+                        <h3 class="text-gray-400 text-sm tracking-widest">PREVIOUS BALANCE</h3>
+                        <div class="text-3xl text-gray-300 font-bold">$${prevBalance}</div>
+                    </div>
+                    <div class="bg-[#111] border border-yellow-600/50 rounded p-4 text-center">
+                        <h3 class="text-yellow-600 text-sm tracking-widest">NEW POOL</h3>
+                        <div class="text-3xl text-yellow-500 font-bold">$${currentMonthContribution}</div>
+                    </div>
+                    <div class="bg-black border-2 border-green-500 rounded p-4 text-center shadow-[0_0_15px_rgba(0,255,0,0.2)]">
+                        <h3 class="text-green-400 text-sm tracking-widest">TOTAL ACCUMULATION</h3>
+                        <div class="flex justify-center items-center text-4xl text-green-400 font-bold" style="text-shadow: 0 0 10px lime;">
+                            $${window.userRole === 'admin' 
+                                ? `<input type="number" onchange="updateTotalPool(this.value)" value="${totalPool}" class="w-24 bg-transparent text-center outline-none border-b border-green-500/50 hover:border-green-400 focus:border-green-400">`
+                                : `<span>${totalPool}</span>`
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row justify-between items-center w-full bg-[#0a1a2a] border border-cyan-500/50 p-4 rounded-lg mb-6 gap-4">
+                    <div class="text-center md:text-left font-teko text-xl">
+                        <div class="text-gray-300 tracking-wider">EST. PAYOUT: <span class="text-yellow-400 font-bold ml-2 text-2xl">$${distributedPrize.toFixed(0)}</span></div>
+                        <div class="text-gray-300 mt-1 tracking-wider">REMAINING BALANCE: <span class="text-cyan-400 font-bold text-3xl ml-2">$${nextBalance.toFixed(0)}</span></div>
+                        ${isSettled ? `<div class="text-green-400 text-sm font-bold mt-2 font-sans">✅ STATUS: SETTLED (Saved: $${window.monthlyBalances[currentMonthKey]})</div>` : ''}
+                    </div>
+                    <div class="flex flex-col sm:flex-row w-full md:w-auto gap-3">
+                        <button onclick="openCardModal()" class="w-full sm:w-auto neon-btn neon-yellow py-3 px-6 rounded-lg text-lg">
+                            📸 War Report
+                        </button>
+                        <button onclick="settleMonth('${currentMonthKey}', ${nextBalance})" class="w-full sm:w-auto ${isSettled ? 'neon-btn neon-magenta' : 'neon-btn neon-cyan'} py-3 px-6 rounded-lg text-lg">
+                            ${isSettled ? '🔄 OVERRIDE SETTLE' : '📝 EXECUTE SETTLE'}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="w-full overflow-x-auto">
+                    <table class="w-full glass-table text-center">
+                        <thead>
+                            <tr>
+                                <th class="p-3">RANK</th>
+                                <th class="p-3">NAME</th>
+                                <th class="p-3">GAMES</th>
+                                <th class="p-3">SCORE</th>
+                                <th class="p-3 text-cyan-300">POOL</th>
+                                <th class="p-3 text-yellow-400">PRIZE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sortedNames.length === 0 ? '<tr><td colspan=\"6\" class=\"p-6 text-gray-600 font-teko text-2xl\">NO DATA</td></tr>' : ''}
+                            ${sortedNames.map((name, index) => {
+                                const data = reportMap[name];
+                                const prize = rewards[name] || 0;
+                                const isQualified = data.games >= 6;
+                                let rankIcon = `#${index+1}`;
+                                if(index === 0 && isQualified) rankIcon = '🥇';
+                                else if(index === 1 && isQualified) rankIcon = '🥈';
+                                else if(index === 2 && isQualified) rankIcon = '🥉';
+
+                                return `
+                                <tr class="${index === 0 && isQualified ? 'bg-yellow-900/20' : ''} hover:bg-gray-800/50 transition">
+                                    <td class="p-3 font-bold text-lg">${rankIcon}</td>
+                                    <td class="p-3 text-gray-200 tracking-wider">${name}</td>
+                                    <td class="p-3 font-teko text-xl">
+                                        <span class="${isQualified ? 'text-green-400' : 'text-red-500'}">${data.games}</span>
+                                        <span class="text-xs text-gray-500">/6</span>
+                                    </td>
+                                    <td class="p-3 font-teko text-2xl font-bold ${data.score > 0 ? 'text-green-400 drop-shadow-[0_0_5px_rgba(74,222,128,0.5)]' : (data.score < 0 ? 'text-red-500 drop-shadow-[0_0_5px_rgba(239,68,68,0.5)]' : 'text-gray-400')}">${data.score}</td>
+                                    <td class="p-3 text-cyan-300 font-teko text-2xl font-bold">${data.contribution}</td>
+                                    <td class="p-3 text-yellow-400 font-teko text-2xl font-bold">${prize > 0 ? '$'+prize.toFixed(0) : '-'}</td>
+                                </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="w-full border-t border-cyan-900/50 pt-6 mt-4 text-left">
+                    <h3 class="text-cyan-400 mb-4 font-bold tracking-widest text-lg">📋 獎池手動變更紀錄 (本月)</h3>
+                    <ul class="space-y-2">
+                        ${logsHtml}
+                    </ul>
+                </div>
+
+                <div class="w-full flex justify-end mt-8">
+                    <button onclick="clearAllData()" class="border border-red-900 text-red-900 hover:bg-red-900 hover:text-white px-4 py-2 rounded transition text-sm">⚠️ FORMAT CLOUD DATA</button>
+                </div>
+            `;
+        };
+
+        window.updateTotalPool = async function(val) {
+            if (window.userRole !== 'admin') return;
+            let parsed = parseFloat(val);
+            const sel = document.getElementById('month-select');
+            const targetMonth = sel ? sel.value : `${new Date().getMonth() + 1}-${new Date().getFullYear()}`;
+
+            if (isNaN(parsed)) {
+                await customAlert("請輸入有效的數字！");
+                renderMonthlyReport(targetMonth);
+                return;
+            }
+
+            let reason = await customPrompt(`確定要將獎池手動變更為 $${parsed}？\n請輸入變更理由：`);
+            
+            if (!reason || reason.trim() === '') {
+                if (reason !== null) await customAlert("⚠️ 必須輸入理由才能變更獎池！");
+                renderMonthlyReport(targetMonth); 
+                return;
+            }
+
+            try {
+                await addDoc(poolLogsRef, {
+                    month: targetMonth,
+                    newPool: parsed,
+                    reason: reason.trim(),
+                    timestamp: Date.now(),
+                    dateStr: new Date().toLocaleString()
+                });
+                
+                window.customTotalPoolOverride = parsed;
+                renderMonthlyReport(targetMonth);
+                await customAlert("✅ 獎池變更與理由已記錄！");
+            } catch(e) {
+                console.error(e);
+                await customAlert("⚠️ 寫入雲端失敗，請檢查網路。");
+                renderMonthlyReport(targetMonth);
+            }
+        };
+
+        window.settleMonth = async function(monthKey, balance) {
+            if (!(await checkAdmin())) return;
+            const isSettled = window.monthlyBalances[monthKey] !== undefined;
+            const msg = isSettled 
+                ? `此月份已結算過。\n確定要更新結餘為 $${balance.toFixed(0)} 並覆蓋雲端舊紀錄嗎？` 
+                : `確定要執行本月結算？\n結算後將保留結餘 $${balance.toFixed(0)} 累加至下個月。`;
+            
+            if (await customConfirm(msg)) {
+                let tempBalances = { ...window.monthlyBalances };
+                tempBalances[monthKey] = balance;
+                try {
+                    await setDoc(balancesRef, tempBalances);
+                    await customAlert("✅ SUCCESS! 結算資料已更新至雲端伺服器。");
+                } catch(e) {
+                    console.error(e);
+                    await customAlert("⚠️ 寫入失敗！");
+                }
+            }
+        };
+
+        window.clearAllData = async function() {
+            if (!(await checkAdmin())) return;
+            if (await customConfirm("⚠️ 警告：這將會清除雲端資料庫上【所有】的賽事紀錄與結餘資料！\n確定執行？(此動作無法復原)")) {
+                try {
+                    const querySnapshot = await getDocs(historyRef);
+                    const deletePromises = [];
+                    querySnapshot.forEach((doc) => {
+                        deletePromises.push(deleteDoc(doc.ref));
+                    });
+                    deletePromises.push(deleteDoc(balancesRef));
+                    
+                    await Promise.all(deletePromises);
+                    await customAlert("✅ SYSTEM FORMATTED. 所有雲端資料已清除！");
+                } catch(e) {
+                    console.error(e);
+                    await customAlert("⚠️ 清除失敗！");
+                }
+            }
+        };
+
+        // 修改：過濾今日日結算局數，加入 clear daily 雲端時間限制
+        window.generateDailyReport = function() {
+            const now = new Date();
+            const tYear = now.getFullYear();
+            const tMonth = now.getMonth() + 1;
+            const tDate = now.getDate();
+            
+            let dailyStats = {};
+            let totalGamesToday = 0;
+
+            window.gameHistory.forEach(record => {
+                const rDate = new Date(record.timestamp);
+                let isToday = false;
+                
+                if (!isNaN(rDate.getTime())) {
+                    isToday = (rDate.getFullYear() === tYear && (rDate.getMonth() + 1) === tMonth && rDate.getDate() === tDate);
+                } else {
+                    isToday = (record.year === tYear && record.month === tMonth); 
+                }
+
+                // 精準比對：如果 record.timestampMs 在我們 lastDailyClearTime 之前，則日結算排除之。
+                const recordTimeMs = record.timestampMs || rDate.getTime();
+                const isAfterClear = recordTimeMs > window.lastDailyClearTime;
+
+                if (isToday && isAfterClear) {
+                    totalGamesToday++;
+                    record.players.forEach(p => {
+                        if (!dailyStats[p.name]) {
+                            dailyStats[p.name] = { score: 0, contribution: 0, rebuy: 0 };
+                        }
+                        dailyStats[p.name].score += (Number(p.score) || 0);
+                        dailyStats[p.name].contribution += (Number(p.contribution) || 0);
+                        dailyStats[p.name].rebuy += (Number(p.rebuy) || 0);
+                    });
+                }
+            });
+
+            if (totalGamesToday === 0) {
+                customAlert("⚠️ 今日目前尚無未清除的賽事紀錄！");
+                return;
+            }
+
+            const tbody = document.getElementById('daily-report-tbody');
+            tbody.innerHTML = Object.keys(dailyStats).sort((a, b) => dailyStats[b].score - dailyStats[a].score).map(name => {
+                const stat = dailyStats[name];
+                return `
+                    <tr class="hover:bg-gray-800/50 transition">
+                        <td class="p-3 text-cyan-300 font-bold tracking-wider">${name}</td>
+                        <td class="p-3 font-teko text-3xl font-bold ${stat.score > 0 ? 'text-green-400' : (stat.score < 0 ? 'text-red-400' : 'text-gray-400')}">${stat.score}</td>
+                        <td class="p-3 text-yellow-400 font-teko text-2xl">${stat.contribution}</td>
+                        <td class="p-3 text-magenta-400 font-teko text-2xl">${stat.rebuy}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('daily-summary-info').innerHTML = `📅 結算日期：${tYear}/${tMonth}/${tDate} &nbsp;|&nbsp; 🎲 今日顯示局數：<span class="text-white">${totalGamesToday}</span> 局`;
+            document.getElementById('daily-pre-settle').classList.add('hidden');
+            document.getElementById('daily-post-settle').classList.remove('hidden');
+        };
+
+        window.resetDailyReport = function() {
+            document.getElementById('daily-pre-settle').classList.remove('hidden');
+            document.getElementById('daily-post-settle').classList.add('hidden');
+        };
+
+        // 新增：寫入雲端 dailyClearState 文件，進而只清除「日結算畫面」，而不動到月排行與 Trend Charts
+        window.clearDailyData = async function() {
+            if (!(await checkAdmin())) return;
+            
+            const msg = "⚠️ 確定要清除今日的結算顯示嗎？\n\n(這只會將目前的賽事從「當日結算」中隱藏，不會刪除任何歷史資料，也完全不影響「月排行榜」的紀錄！)";
+            
+            if (await customConfirm(msg)) {
+                try {
+                    // 將雲端的清除時間點拉到當前最晚毫秒，即可隱藏先前的所有牌局，但不刪除歷史
+                    await setDoc(dailyClearRef, {
+                        timestamp: Date.now(),
+                        clearedBy: window.userRole,
+                        dateStr: new Date().toLocaleString()
+                    });
+                    
+                    await customAlert("✅ 今日結算顯示已成功重置清除！");
+                    resetDailyReport();
+                } catch(e) {
+                    console.error(e);
+                    await customAlert("⚠️ 雲端設定清除標記失敗！請檢查您的網路狀態。");
+                }
+            }
+        };
+
+        window.renderTrendChart = function(mode = 'cumulative') {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+
+            let monthsSet = new Set();
+            window.gameHistory.forEach(record => {
+                monthsSet.add(`${record.year}-${String(record.month).padStart(2, '0')}`);
+            });
+            let months = Array.from(monthsSet).sort(); 
+
+            if(months.length === 0) {
+                if (window.trendChartInstance) window.trendChartInstance.destroy();
+                return; 
+            }
+
+            let playerStats = {};
+            window.gameHistory.forEach(record => {
+                const monthKey = `${record.year}-${String(record.month).padStart(2, '0')}`;
+                record.players.forEach(p => {
+                    if (!playerStats[p.name]) playerStats[p.name] = {};
+                    if (!playerStats[p.name][monthKey]) playerStats[p.name][monthKey] = 0;
+                    playerStats[p.name][monthKey] += (Number(p.score) || 0);
+                });
+            });
+
+            const colors = [
+                '#0ff', '#f0f', '#ff0', '#39ff14', '#ff073a',
+                '#ff8c00', '#8a2be2', '#00bfff', '#ff1493', '#32cd32'
+            ];
+
+            let datasets = Object.keys(playerStats).map((playerName, index) => {
+                let data = [];
+                let cumulativeScore = 0;
+                months.forEach(month => {
+                    let monthScore = playerStats[playerName][month] || 0;
+                    cumulativeScore += monthScore;
+                    data.push(mode === 'cumulative' ? cumulativeScore : monthScore);
+                });
+
+                return {
+                    label: playerName,
+                    data: data,
+                    borderColor: colors[index % colors.length],
+                    backgroundColor: colors[index % colors.length] + '33', 
+                    borderWidth: 3,
+                    pointBackgroundColor: '#0d0d0d',
+                    pointBorderColor: colors[index % colors.length],
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                    tension: 0.3 
+                };
+            });
+
+            if (window.trendChartInstance) {
+                window.trendChartInstance.destroy();
+            }
+
+            Chart.defaults.color = '#a0aec0';
+            Chart.defaults.font.family = "'Noto Sans TC', sans-serif";
+
+            window.trendChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: {
+                            right: 60 
+                        }
+                    },
+                    plugins: {
+                        datalabels: {
+                            display: function(context) {
+                                return context.dataIndex === context.dataset.data.length - 1;
+                            },
+                            formatter: function(value, context) {
+                                return context.dataset.label;
+                            },
+                            color: function(context) {
+                                return context.dataset.borderColor; 
+                            },
+                            align: 'right', 
+                            anchor: 'center',
+                            font: {
+                                family: "'Noto Sans TC', sans-serif",
+                                weight: 'bold',
+                                size: 14
+                            },
+                            clip: false, 
+                            padding: 6
+                        },
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#e2e8f0',
+                                padding: 20,
+                                font: { size: 14 }
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(10, 10, 10, 0.9)',
+                            titleColor: '#0ff',
+                            borderColor: 'rgba(0, 255, 255, 0.3)',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        },
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        }
+                    }
+                }
+            });
+        };
+
+        window.openCardModal = function() {
+            if (!window.currentReportData || window.currentReportData.sortedNames.length === 0) {
+                customAlert("⚠️ 無法產生戰報：目前無排行資料！");
+                return;
+            }
+            document.getElementById('card-modal').classList.remove('hidden');
+            
+            const names = window.currentReportData.sortedNames;
+            const qualified = names.filter(n => window.currentReportData.reportMap[n].games >= 6);
+            
+            if (qualified.length > 0) {
+                window.cardData.champion = {
+                    name: qualified[0],
+                    score: window.currentReportData.reportMap[qualified[0]].score,
+                    prize: window.currentReportData.rewards[qualified[0]] || 0,
+                    games: window.currentReportData.reportMap[qualified[0]].games
+                };
+            }
+            
+            if (names.length > 0) {
+                const lastIdx = names.length - 1;
+                window.cardData.last = {
+                    name: names[lastIdx],
+                    score: window.currentReportData.reportMap[names[lastIdx]].score,
+                    games: window.currentReportData.reportMap[names[lastIdx]].games
+                };
+            }
+            
+            drawCard('champion');
+            drawCard('last');
+        };
+
+        window.closeCardModal = function() {
+            document.getElementById('card-modal').classList.add('hidden');
+        };
+
+        window.loadPhotoAndRedraw = function(input, type) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        window.cardImages[type] = img;
+                        drawCard(type);
+                    }
+                    img.src = e.target.result;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        };
+
+        window.drawCard = function(type) {
+            const canvas = document.getElementById(`${type}-canvas`);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const data = window.cardData[type];
+            if (!data) return;
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const isChamp = type === 'champion';
+
+            ctx.clearRect(0, 0, w, h);
+
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, h);
+            if (isChamp) {
+                bgGradient.addColorStop(0, '#1a1000');
+                bgGradient.addColorStop(0.5, '#332400');
+                bgGradient.addColorStop(1, '#0a0a0a');
+            } else {
+                bgGradient.addColorStop(0, '#1a0505');
+                bgGradient.addColorStop(0.5, '#330a0a');
+                bgGradient.addColorStop(1, '#0a0a0a');
+            }
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = isChamp ? 'rgba(255, 215, 0, 0.1)' : 'rgba(255, 7, 58, 0.1)';
+            ctx.lineWidth = 1;
+            for(let i=0; i<w; i+=40) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,h); ctx.stroke(); }
+            for(let i=0; i<h; i+=40) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(w,i); ctx.stroke(); }
+
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}`;
+            
+            ctx.fillStyle = isChamp ? '#ffd700' : '#ff073a';
+            ctx.font = 'bold 36px Teko';
+            ctx.textAlign = 'left';
+            ctx.fillText(dateStr, 40, 60);
+
+            ctx.textAlign = 'right';
+            ctx.fillText(isChamp ? 'CHAMPION' : 'WHALE', w - 40, 60);
+
+            ctx.strokeStyle = isChamp ? '#ffd700' : '#ff073a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(40, 80);
+            ctx.lineTo(w - 40, 80);
+            ctx.stroke();
+
+            const img = window.cardImages[type];
+            const picSize = 350;
+            const picY = 140;
+            const picX = (w - picSize) / 2;
+
+            if (img) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(w/2, picY + picSize/2, picSize/2, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.clip();
+                
+                const scale = Math.max(picSize / img.width, picSize / img.height);
+                const x = (w / 2) - (img.width / 2) * scale;
+                const y = (picY + picSize / 2) - (img.height / 2) * scale;
+                ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+                ctx.restore();
+            } else {
+                ctx.beginPath();
+                ctx.arc(w/2, picY + picSize/2, picSize/2, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.05)';
+                ctx.fill();
+                ctx.strokeStyle = isChamp ? '#ffd700' : '#ff073a';
+                ctx.lineWidth = 5;
+                ctx.stroke();
+                
+                ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                ctx.font = 'bold 48px Noto Sans TC';
+                ctx.textAlign = 'center';
+                ctx.fillText('NO PHOTO', w/2, picY + picSize/2 + 15);
+            }
+
+            ctx.beginPath();
+            ctx.arc(w/2, picY + picSize/2, picSize/2, 0, Math.PI * 2);
+            ctx.strokeStyle = isChamp ? 'rgba(255, 215, 0, 0.8)' : 'rgba(255, 7, 58, 0.8)';
+            ctx.lineWidth = 8;
+            ctx.stroke();
+            
+            ctx.shadowColor = isChamp ? '#ffd700' : '#ff073a';
+            ctx.shadowBlur = 20;
+            ctx.stroke();
+            ctx.shadowBlur = 0; 
+
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 80px Noto Sans TC';
+            ctx.textAlign = 'center';
+            ctx.fillText(data.name, w/2, 580);
+
+            const statY = 700;
+            const statSpacing = 180;
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.font = '28px Teko';
+            ctx.fillText('GAMES', w/2 - statSpacing, statY);
+            ctx.fillText('SCORE', w/2, statY);
+            if(isChamp) ctx.fillText('PRIZE', w/2 + statSpacing, statY);
+
+            ctx.font = 'bold 64px Teko';
+            ctx.fillStyle = '#fff';
+            ctx.fillText(data.games, w/2 - statSpacing, statY + 60);
+            
+            ctx.fillStyle = data.score > 0 ? '#4ade80' : (data.score < 0 ? '#f87171' : '#fff');
+            ctx.fillText(data.score, w/2, statY + 60);
+            
+            if(isChamp) {
+                ctx.fillStyle = '#ffd700';
+                ctx.fillText('$' + data.prize.toFixed(0), w/2 + statSpacing, statY + 60);
+            }
+
+            if(isChamp) {
+                ctx.fillStyle = '#ffd700';
+                ctx.font = '40px Noto Sans TC';
+                ctx.fillText('👑 榮安盃 總冠軍 👑', w/2, 900);
+            } else {
+                ctx.fillStyle = '#ff073a';
+                ctx.font = '40px Noto Sans TC';
+                ctx.fillText('🐟 榮安盃 墊底大魚 🐟', w/2, 900);
+            }
+        };
+
+        window.downloadCard = function(canvasId, filename) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        };
+
+    </script>
+</body>
+</html>

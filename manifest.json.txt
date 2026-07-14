@@ -1,0 +1,24 @@
+{
+  "name": "榮安盃-魚樂玩家 - 霓虹工業版",
+  "short_name": "魚樂玩家",
+  "description": "德州撲克賽事計時、盲注升級與積分管理系統",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0d0d",
+  "theme_color": "#00ffff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
